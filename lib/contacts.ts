@@ -41,7 +41,7 @@ export type ContactChanges = Partial<Omit<Contact, 'id'>>
 export type Prototype = {
   id: string
   title: string
-  figma_url: string | null
+  url: string | null
   status: string | null
   sent_at: string | null
   notes: string | null
@@ -53,7 +53,7 @@ export type Prototype = {
 const CONTACT_COLUMNS =
   'id, name:company, contact_person:person, status, created_at, last_update, last_direction, email, link, location, timezone, offer, notes, summary, next_step, type'
 
-const PROTOTYPE_COLUMNS = 'id, title, figma_url, status, sent_at, notes, created_at'
+const PROTOTYPE_COLUMNS = 'id, title, url, status, sent_at, notes, created_at'
 
 /**
  * Contacts, most recently updated first.
