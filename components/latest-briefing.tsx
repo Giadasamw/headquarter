@@ -2,14 +2,14 @@ import { cookies } from 'next/headers'
 import { connection } from 'next/server'
 import { db, TIMEZONE } from '@/agent/lib/db'
 import { TestoFormattato } from '@/components/testo-formattato'
-import { isValidSessionToken, SESSION_COOKIE } from '@/lib/hq-auth'
+import { isSessionAuthorized, SESSION_COOKIE } from '@/lib/hq-auth'
 
 export async function LatestBriefing() {
   await connection()
 
-  // The briefing now lives in the root layout, so it also renders on /login: show it only after login.
-  const development = process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV
-  if (!development && !(await isValidSessionToken((await cookies()).get(SESSION_COOKIE)?.value))) return null
+  // The briefing now lives in the root layout, so it also renders on /login: show it only
+  // when authorized. With auth disabled (no HQ_PASSWORD) the board is open and it shows.
+  if (!(await isSessionAuthorized((await cookies()).get(SESSION_COOKIE)?.value))) return null
 
   // Shown on every page now: a failure here must never break the page around it.
   let result

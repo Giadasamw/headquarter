@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
 import { db, todayISO } from '@/agent/lib/db'
-import { isValidSessionToken, SESSION_COOKIE } from '@/lib/hq-auth'
+import { isSessionAuthorized, SESSION_COOKIE } from '@/lib/hq-auth'
 import { currentTask, isListTask, loadPlan, nextMicrotask, recurringDoneIds, type Plan, type Task } from '@/lib/scrivania'
 
 type Result = { error?: string }
@@ -13,8 +13,7 @@ const FAILED = 'Non è stato possibile salvare. Riprova tra poco.'
 const STALE = 'Questa task è cambiata nel frattempo. Ricarica la pagina.'
 
 async function signedIn(): Promise<boolean> {
-  const development = process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV
-  return development || isValidSessionToken((await cookies()).get(SESSION_COOKIE)?.value)
+  return isSessionAuthorized((await cookies()).get(SESSION_COOKIE)?.value)
 }
 
 /** Checks access and the id, loads the room's tasks, and finds the task. Every write goes through here. */

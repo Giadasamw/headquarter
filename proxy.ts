@@ -2,7 +2,7 @@
 // with the single HQ_PASSWORD. On Vercel the /eve/v1/* routes go straight to the eve
 // service and never reach this file: they are protected by agent/channels/eve.ts.
 import { NextResponse, type NextRequest } from 'next/server'
-import { SESSION_COOKIE, isValidSessionToken } from '@/lib/hq-auth'
+import { SESSION_COOKIE, isAuthEnabled, isValidSessionToken } from '@/lib/hq-auth'
 
 const PUBLIC_PATHS = new Set(['/login', '/api/login', '/eve/v1/health'])
 
@@ -24,6 +24,9 @@ export async function proxy(request: NextRequest) {
   if (process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV) {
     return NextResponse.next()
   }
+
+  // When no HQ_PASSWORD is configured the login wall is off: the whole board is open.
+  if (!isAuthEnabled()) return NextResponse.next()
 
   if (isPublic(pathname)) return NextResponse.next()
 
