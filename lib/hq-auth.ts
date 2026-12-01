@@ -31,6 +31,15 @@ function configuredPassword(): string | null {
   return password && password.length > 0 ? password : null
 }
 
+/**
+ * Single source of truth for the login wall. It is active only when HQ_PASSWORD is
+ * configured. When HQ_PASSWORD is absent or empty, auth is disabled and the whole board
+ * is open (reversible: set HQ_PASSWORD again and the wall is back, no other code change).
+ */
+export function isAuthEnabled(): boolean {
+  return configuredPassword() !== null
+}
+
 /** Cookie value for the configured password: HMAC(HQ_PASSWORD, fixed message). Never the password itself. */
 export async function createSessionToken(): Promise<string | null> {
   const password = configuredPassword()
@@ -52,6 +61,17 @@ export async function isValidSessionToken(token: string | null | undefined): Pro
   if (!token) return false
   const expected = await createSessionToken()
   return expected !== null && safeEqual(expected, token)
+}
+
+/**
+ * Whether a request may proceed (read and write) without being sent to /login:
+ * always in local development, always when auth is disabled (no HQ_PASSWORD), otherwise
+ * only with a valid session token. The one check every page and server action shares.
+ */
+export async function isSessionAuthorized(token: string | null | undefined): Promise<boolean> {
+  if (process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV) return true
+  if (!isAuthEnabled()) return true
+  return isValidSessionToken(token)
 }
 
 /** Reads the session cookie from a raw Cookie header (used where no cookie helper exists). */

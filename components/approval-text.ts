@@ -2,7 +2,7 @@
 
 import { cookies } from 'next/headers'
 import { db } from '@/agent/lib/db'
-import { isValidSessionToken, SESSION_COOKIE } from '@/lib/hq-auth'
+import { isSessionAuthorized, SESSION_COOKIE } from '@/lib/hq-auth'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -29,8 +29,7 @@ function joinItalian(parts: string[]): string {
  * with the real name read from the database. Null when the call can't be described.
  */
 export async function describeApproval(toolName: string, input: unknown): Promise<string | null> {
-  const development = process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV
-  if (!development && !(await isValidSessionToken((await cookies()).get(SESSION_COOKIE)?.value))) return null
+  if (!(await isSessionAuthorized((await cookies()).get(SESSION_COOKIE)?.value))) return null
   if (!input || typeof input !== 'object') return null
   const args = input as Record<string, unknown>
 

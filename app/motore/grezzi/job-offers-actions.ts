@@ -6,14 +6,13 @@ import {
   createJobOffer, deleteJobOffer, updateJobOffer,
   JOB_OFFER_STATUSES, type JobOffer, type JobOfferChanges,
 } from '@/lib/job-offers'
-import { isValidSessionToken, SESSION_COOKIE } from '@/lib/hq-auth'
+import { isSessionAuthorized, SESSION_COOKIE } from '@/lib/hq-auth'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 
 async function signedIn() {
-  const development = process.env.NODE_ENV === 'development' && !process.env.VERCEL_ENV
-  return development || isValidSessionToken((await cookies()).get(SESSION_COOKIE)?.value)
+  return isSessionAuthorized((await cookies()).get(SESSION_COOKIE)?.value)
 }
 
 // The columns the table can edit, each with the rule its value must follow.
