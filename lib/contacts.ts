@@ -41,7 +41,10 @@ export type ContactChanges = Partial<Omit<Contact, 'id'>>
 export type Prototype = {
   id: string
   title: string
-  figma_url: string | null
+  // The link to the prototype (Figma or Vercel, see `source`). In the table the column is `url`:
+  // there is no `figma_url` column, and asking for it made the whole contact page fail.
+  url: string | null
+  source: string | null
   status: string | null
   sent_at: string | null
   notes: string | null
@@ -53,7 +56,7 @@ export type Prototype = {
 const CONTACT_COLUMNS =
   'id, name:company, contact_person:person, status, created_at, last_update, last_direction, email, link, location, timezone, offer, notes, summary, next_step, type'
 
-const PROTOTYPE_COLUMNS = 'id, title, figma_url, status, sent_at, notes, created_at'
+const PROTOTYPE_COLUMNS = 'id, title, url, source, status, sent_at, notes, created_at'
 
 /**
  * Contacts, most recently updated first.
