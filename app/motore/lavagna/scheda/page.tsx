@@ -3,7 +3,9 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Bricolage_Grotesque } from 'next/font/google'
 import { CONTACT_STATUSES, getContact, listPrototypesForContact } from '@/lib/contacts'
+import { getProjectForContact, PHASE_LABELS, STATE_LABELS } from '@/lib/design-outreach'
 import { ContactControls } from './contact-controls'
+import { StartOutreach } from './start-outreach'
 import { CopyEmail } from './copy-email'
 import { ExternalLink } from 'lucide-react'
 import styles from './scheda.module.css'
@@ -24,12 +26,14 @@ export default async function ContactPage({ searchParams }: { searchParams: Prom
   const contact = await getContact(id)
   if (!contact) notFound()
   const prototypes = await listPrototypesForContact(id)
+  const project = await getProjectForContact(id)
   const direction = contact.last_direction
   return <main className={`${styles.page} ${font.className}`}><div className={styles.container}>
     <Link className={styles.back} href="/motore/lavagna">← Torna alla lavagna</Link>
     <header className={styles.header}><div><h1>{contact.name || 'Azienda non indicata'}</h1><div className={styles.meta}><span className={styles.status}>{contact.status || 'Stato non indicato'}</span><span className={styles.turn}>{direction && <span aria-hidden="true" className={`${styles.dot} ${direction === 'in' ? styles.incoming : styles.outgoing}`} />}{direction === 'in' ? 'Tocca a te rispondere' : direction === 'out' ? 'Hai risposto, aspetti' : 'Turno non indicato'}</span></div></div><ContactControls id={id} status={contact.status} direction={direction} statuses={CONTACT_STATUSES} /></header>
     <div className={styles.columns}><div className={styles.content}>
       <section className={`${styles.card} ${styles.next}`}><h2>Prossimo passo</h2><p><Value value={contact.next_step} /></p></section>
+      <section className={styles.card}><h2>Design Outreach</h2>{project ? <div className={styles.outreach}><dl><div><dt>Fase</dt><dd>{PHASE_LABELS[project.phase]}</dd></div><div><dt>Stato</dt><dd>{STATE_LABELS[project.state]}</dd></div><div><dt>Prossima azione</dt><dd><Value value={project.next_action} /></dd></div><div><dt>Ultimo aggiornamento</dt><dd><Value value={project.latest_update} /></dd></div></dl><Link className={styles.outreachLink} href={`/motore/studio/${project.id}`}>Apri nello Studio →</Link></div> : <StartOutreach id={id} />}</section>
       <section className={styles.card}><h2>Riassunto dell&apos;interazione</h2><p><Value value={contact.summary} /></p></section>
       <section className={styles.card}><h2>Prototipi mandati</h2>{prototypes.length ? <ul className={styles.prototypes}>{prototypes.map(prototype => { const url = safeUrl(prototype.url); return <li key={prototype.id} className={!prototype.sent_at ? styles.draft : undefined}>{url ? <a href={url} target="_blank" rel="noopener noreferrer">{prototype.title} ↗</a> : <span>{prototype.title}</span>}<small>{prototype.sent_at ? <>Mandato il <DateValue value={prototype.sent_at} /></> : 'Bozza, non ancora mandata'}</small></li> })}</ul> : <p>Non sono ancora stati mandati prototipi.</p>}</section>
       <section className={styles.card}><h2>Proposta offerta</h2><p><Value value={contact.offer} /></p></section>
