@@ -5,6 +5,7 @@ import { Bricolage_Grotesque } from 'next/font/google'
 import { getProject, listArtifacts, listCheckpoints, PROJECT_PHASES, PHASE_LABELS, STATE_LABELS, DECISION_LABELS, type Artifact } from '@/lib/design-outreach'
 import { AddArtifact } from './add-artifact'
 import { ReviewPanel } from './review-panel'
+import { StateControls } from './state-controls'
 import styles from '../studio.module.css'
 
 const font = Bricolage_Grotesque({ subsets: ['latin'], weight: ['400', '500'] })
@@ -42,6 +43,8 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
   if (!project) notFound()
   const artifacts = await listArtifacts(id)
   const checkpoints = await listCheckpoints(id)
+  // Su un progetto fermo (in pausa o archiviato) non si lavora: niente revisione né aggiunta artefatti.
+  const workable = project.state !== 'paused' && project.state !== 'archived'
   return <main className={`${styles.page} ${font.className}`}><div className={styles.container}>
     <Link className={styles.back} href="/motore/studio">← Torna allo Studio</Link>
     <header className={styles.projectHeader}>
@@ -50,6 +53,8 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
         <span className={`${styles.badge} ${styles.phaseBadge}`}>{PHASE_LABELS[project.phase]}</span>
         <span className={styles.badge}>{STATE_LABELS[project.state]}</span>
       </div>
+      <StateControls projectId={id} state={project.state} />
+      {!workable && <p className={styles.reviewNote}>{project.state === 'paused' ? 'Progetto in pausa: riprendilo per continuare a lavorarci.' : 'Progetto archiviato: riaprilo per continuare a lavorarci.'}</p>}
     </header>
     <ul className={styles.phases}>{PROJECT_PHASES.map((phase, i) => {
       const current = phase === project.phase
@@ -79,9 +84,9 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
                   </details>}
                 </div>
               })}
-          <AddArtifact projectId={id} phase={phase} />
+          {workable && <AddArtifact projectId={id} phase={phase} />}
         </div>
-        {current && <ReviewPanel projectId={id} isLast={i === PROJECT_PHASES.length - 1} />}
+        {current && workable && <ReviewPanel projectId={id} isLast={i === PROJECT_PHASES.length - 1} />}
         {phaseCheckpoints.length > 0 && <details className={styles.checkpoints}>
           <summary>Revisioni ({phaseCheckpoints.length})</summary>
           <ul>{phaseCheckpoints.map(checkpoint => <li key={checkpoint.id}>

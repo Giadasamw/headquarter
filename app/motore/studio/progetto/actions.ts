@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import {
   addArtifactVersion, getProject, PROJECT_PHASES, type ProjectPhase,
   approveAndAdvance, requestChanges as submitRequestChanges,
+  pauseProject, resumeProject, archiveProject, reopenProject,
 } from '@/lib/design-outreach'
 import { isSessionAuthorized, SESSION_COOKIE } from '@/lib/hq-auth'
 
@@ -99,4 +100,32 @@ export async function requestChanges(projectId: string, _previous: ReviewState, 
   } catch {
     return { error: 'Non è stato possibile salvare. Riprova tra poco.' }
   }
+}
+
+type StateState = { error?: string; ok?: boolean }
+
+// Cambia lo stato del progetto (pausa / riprendi / archivia / riapri). La transizione
+// arriva dal bottone premuto (name="transition"). Ogni transizione è guardata lato DB,
+// quindi un doppio click è innocuo. Non tocca la fase né altri campi.
+export async function changeProjectState(projectId: string, _previous: StateState, form: FormData): Promise<StateState> {
+  if (!await isSessionAuthorized((await cookies()).get(SESSION_COOKIE)?.value)) return { error: 'Accedi al quartier generale per salvare.' }
+  if (!UUID.test(projectId)) return { error: 'Progetto non valido.' }
+  const transition = String(form.get('transition') ?? '')
+  try {
+    const project = await getProject(projectId)
+    if (!project) return { error: 'Progetto non trovato.' }
+    switch (transition) {
+      case 'pause': await pauseProject(projectId); break
+      case 'resume': await resumeProject(projectId); break
+      case 'archive': await archiveProject(projectId); break
+      case 'reopen': await reopenProject(projectId); break
+      default: return { error: 'Transizione non valida.' }
+    }
+  } catch {
+    return { error: 'Non è stato possibile cambiare lo stato. Riprova tra poco.' }
+  }
+  revalidatePath('/motore/studio/progetto')
+  revalidatePath('/motore/studio')
+  revalidatePath('/ufficio/motore')
+  return { ok: true }
 }

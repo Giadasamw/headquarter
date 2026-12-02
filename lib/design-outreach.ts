@@ -5,7 +5,7 @@ import { db } from '@/agent/lib/db'
 
 // The only values the database accepts (see the table's check constraints).
 export const PROJECT_PHASES = ['ricerca', 'strategia', 'prototipo', 'proposta'] as const
-export const PROJECT_STATES = ['not_started'] as const
+export const PROJECT_STATES = ['not_started', 'in_progress', 'awaiting_review', 'awaiting_input', 'paused', 'archived'] as const
 
 export type ProjectPhase = (typeof PROJECT_PHASES)[number]
 export type ProjectState = (typeof PROJECT_STATES)[number]
@@ -34,6 +34,11 @@ export const PHASE_LABELS: Record<ProjectPhase, string> = {
 
 export const STATE_LABELS: Record<ProjectState, string> = {
   not_started: 'Non ancora avviato',
+  in_progress: 'In lavorazione',
+  awaiting_review: 'In attesa di revisione',
+  awaiting_input: 'In attesa di informazioni',
+  paused: 'In pausa',
+  archived: 'Archiviato',
 }
 
 const PROJECT_COLUMNS = 'id, contact_id, phase, state, next_action, latest_update, created_at, updated_at'
@@ -282,4 +287,58 @@ export async function requestChanges(projectId: string, feedback: string): Promi
   if (!project) return null
   await recordCheckpoint({ projectId, phase: project.phase, decision: 'modifiche_richieste', feedback })
   return project.phase
+}
+
+// ----------------------------------------------------------------------------
+// Stato del progetto: pausa / ripresa / archiviazione / riapertura.
+// Tutte con UPDATE CONDIZIONALE (guardia sullo stato di partenza): un doppio click
+// è innocuo (0 righe aggiornate). Non toccano la fase né altri campi.
+// ----------------------------------------------------------------------------
+
+/** In pausa, da qualsiasi stato tranne già in pausa o archiviato. */
+export async function pauseProject(id: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from('design_outreach_projects')
+    .update({ state: 'paused', updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .not('state', 'in', '(paused,archived)')
+    .select('id')
+  if (error) throw new Error(error.message)
+  return Array.isArray(data) && data.length > 0
+}
+
+/** Riprende un progetto in pausa: torna a 'in_progress'. */
+export async function resumeProject(id: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from('design_outreach_projects')
+    .update({ state: 'in_progress', updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('state', 'paused')
+    .select('id')
+  if (error) throw new Error(error.message)
+  return Array.isArray(data) && data.length > 0
+}
+
+/** Archivia un progetto, da qualsiasi stato tranne già archiviato. */
+export async function archiveProject(id: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from('design_outreach_projects')
+    .update({ state: 'archived', updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .neq('state', 'archived')
+    .select('id')
+  if (error) throw new Error(error.message)
+  return Array.isArray(data) && data.length > 0
+}
+
+/** Riapre un progetto archiviato: torna a 'in_progress'. */
+export async function reopenProject(id: string): Promise<boolean> {
+  const { data, error } = await db()
+    .from('design_outreach_projects')
+    .update({ state: 'in_progress', updated_at: new Date().toISOString() })
+    .eq('id', id)
+    .eq('state', 'archived')
+    .select('id')
+  if (error) throw new Error(error.message)
+  return Array.isArray(data) && data.length > 0
 }
