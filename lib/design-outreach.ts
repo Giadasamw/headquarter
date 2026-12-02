@@ -107,3 +107,87 @@ export async function startProjectForContact(contactId: string): Promise<string 
   if (!project) throw new Error('Project row not found after upsert.')
   return (project as { id: string }).id
 }
+
+// ----------------------------------------------------------------------------
+// Artefatti (design_outreach_artifacts): testo o link, versionati.
+// Le righe sono immutabili: una modifica = una nuova riga con version+1 per il
+// gruppo (project_id, phase, kind). La "corrente" e' la version piu' alta; lo
+// storico sono tutte le righe. unique(project_id, phase, kind, version) e' la
+// guardia anti-doppioni/concorrenza.
+// ----------------------------------------------------------------------------
+
+export type Artifact = {
+  id: string
+  project_id: string
+  phase: ProjectPhase
+  kind: string
+  title: string | null
+  body: string | null
+  url: string | null
+  version: number
+  created_at: string | null
+}
+
+export type NewArtifact = {
+  projectId: string
+  phase: ProjectPhase
+  kind: string
+  title?: string | null
+  body?: string | null
+  url?: string | null
+}
+
+const ARTIFACT_COLUMNS = 'id, project_id, phase, kind, title, body, url, version, created_at'
+
+/** Tutte le righe-artefatto di un progetto, ordinate per fase, kind e versione decrescente. */
+export async function listArtifacts(projectId: string): Promise<Artifact[]> {
+  const { data, error } = await db()
+    .from('design_outreach_artifacts')
+    .select(ARTIFACT_COLUMNS)
+    .eq('project_id', projectId)
+    .order('phase', { ascending: true })
+    .order('kind', { ascending: true })
+    .order('version', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as unknown as Artifact[]
+}
+
+/** La prossima versione per il gruppo (project_id, phase, kind): max corrente + 1 (1 se non esiste). */
+async function nextArtifactVersion(projectId: string, phase: string, kind: string): Promise<number> {
+  const { data, error } = await db()
+    .from('design_outreach_artifacts')
+    .select('version')
+    .eq('project_id', projectId)
+    .eq('phase', phase)
+    .eq('kind', kind)
+    .order('version', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  return ((data as { version: number } | null)?.version ?? 0) + 1
+}
+
+/**
+ * Inserisce una nuova versione dell'artefatto per (project_id, phase, kind) e la ritorna.
+ * Se due invii collidono sulla stessa version (unique), uno fallisce con 23505: ricalcola
+ * la version e ritenta una volta. Non scrive su altre tabelle.
+ */
+export async function addArtifactVersion(input: NewArtifact): Promise<Artifact> {
+  const { projectId, phase, kind, title = null, body = null, url = null } = input
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const version = await nextArtifactVersion(projectId, phase, kind)
+    const { data, error } = await db()
+      .from('design_outreach_artifacts')
+      .insert({ project_id: projectId, phase, kind, title, body, url, version })
+      .select(ARTIFACT_COLUMNS)
+      .maybeSingle()
+    if (!error) {
+      if (!data) throw new Error('Artifact row not returned after insert.')
+      return data as unknown as Artifact
+    }
+    // 23505 = unique violation su (project_id, phase, kind, version): un altro inserimento
+    // ha vinto la corsa. Ricalcola e ritenta una sola volta.
+    if (error.code !== '23505') throw new Error(error.message)
+  }
+  throw new Error('Could not allocate a new artifact version after a retry.')
+}
