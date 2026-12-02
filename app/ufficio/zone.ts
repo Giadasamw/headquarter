@@ -122,6 +122,14 @@ export const zoneMotore: Zona[] = [
     colore: 'rgba(255, 64, 129, 0.4)',
   },
   {
+    // Il tavolo centrale: apre lo Studio (progetti di Design Outreach).
+    // POLIGONO STIMATO: da rifinire visivamente con ?debug=1 sulla stanza Motore.
+    nome: 'Tavolo',
+    link: '/motore/studio',
+    forma: '40.5% 63%, 46% 57%, 57% 49.5%, 66% 49.5%, 71.5% 55%, 69% 62%, 58% 70%, 49.5% 75%, 42% 70%',
+    colore: 'rgba(0, 150, 136, 0.45)',
+  },
+  {
     nome: 'Scrivania',
     link: '/motore/scrivania',
     forma: '41.6% 51.9%, 50.7% 47.5%, 51.1% 39.3%, 47.6% 36.4%, 34.2% 43.1%, 34.3% 50.9%, 37.8% 54.2%',

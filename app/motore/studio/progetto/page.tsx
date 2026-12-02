@@ -1,0 +1,40 @@
+import type { Metadata, Viewport } from 'next'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { Bricolage_Grotesque } from 'next/font/google'
+import { getProject, PROJECT_PHASES, PHASE_LABELS, STATE_LABELS } from '@/lib/design-outreach'
+import styles from '../studio.module.css'
+
+const font = Bricolage_Grotesque({ subsets: ['latin'], weight: ['400', '500'] })
+export const metadata: Metadata = { title: 'Progetto | Quartier generale', robots: { index: false, follow: false } }
+export const viewport: Viewport = { colorScheme: 'light', themeColor: '#f7f5f2' }
+export const dynamic = 'force-dynamic'
+
+// L'id del progetto viaggia come ?id=… su un indirizzo fisso (/motore/studio/progetto),
+// come la scheda contatto: nessun segmento variabile nel path.
+export default async function ProgettoPage({ searchParams }: { searchParams: Promise<{ id?: string | string[] }> }) {
+  const { id } = await searchParams
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) notFound()
+  const project = await getProject(id)
+  if (!project) notFound()
+  return <main className={`${styles.page} ${font.className}`}><div className={styles.container}>
+    <Link className={styles.back} href="/motore/studio">← Torna allo Studio</Link>
+    <header className={styles.projectHeader}>
+      <h1>Progetto</h1>
+      <div className={styles.badges}>
+        <span className={`${styles.badge} ${styles.phaseBadge}`}>{PHASE_LABELS[project.phase]}</span>
+        <span className={styles.badge}>{STATE_LABELS[project.state]}</span>
+      </div>
+    </header>
+    <ul className={styles.phases}>{PROJECT_PHASES.map((phase, i) => {
+      const current = phase === project.phase
+      return <li key={phase} className={`${styles.phase} ${current ? styles.phaseActive : ''}`} aria-current={current ? 'step' : undefined}>
+        <span className={styles.phaseStep}>Fase {i + 1}</span>
+        <h2 className={styles.phaseLabel}>{PHASE_LABELS[phase]}</h2>
+        {current && <span className={styles.phaseCurrent}>Fase attuale</span>}
+        <span className={styles.phaseNote}>In arrivo</span>
+      </li>
+    })}</ul>
+    <p className={styles.projectLinks}><Link className={styles.link} href={`/motore/lavagna/scheda?id=${project.contact_id}`}>Vai alla scheda contatto →</Link></p>
+  </div></main>
+}
