@@ -191,3 +191,95 @@ export async function addArtifactVersion(input: NewArtifact): Promise<Artifact> 
   }
   throw new Error('Could not allocate a new artifact version after a retry.')
 }
+
+// ----------------------------------------------------------------------------
+// Revisioni di fase (design_outreach_checkpoints): "Approva e continua" o
+// "Richiedi modifiche", con commento. Righe immutabili: sono lo storico.
+// ----------------------------------------------------------------------------
+
+export const CHECKPOINT_DECISIONS = ['approvato', 'modifiche_richieste'] as const
+export type CheckpointDecision = (typeof CHECKPOINT_DECISIONS)[number]
+
+export type Checkpoint = {
+  id: string
+  project_id: string
+  phase: ProjectPhase
+  decision: CheckpointDecision
+  feedback: string | null
+  created_at: string | null
+}
+
+export const DECISION_LABELS: Record<CheckpointDecision, string> = {
+  approvato: 'Approvato',
+  modifiche_richieste: 'Modifiche richieste',
+}
+
+const CHECKPOINT_COLUMNS = 'id, project_id, phase, decision, feedback, created_at'
+
+/** Tutte le revisioni del progetto, per fase e data (più recente prima), per lo storico. */
+export async function listCheckpoints(projectId: string): Promise<Checkpoint[]> {
+  const { data, error } = await db()
+    .from('design_outreach_checkpoints')
+    .select(CHECKPOINT_COLUMNS)
+    .eq('project_id', projectId)
+    .order('phase', { ascending: true })
+    .order('created_at', { ascending: false })
+  if (error) throw new Error(error.message)
+  return (data ?? []) as unknown as Checkpoint[]
+}
+
+/** Registra una revisione (riga immutabile) e la ritorna. */
+export async function recordCheckpoint(input: {
+  projectId: string
+  phase: ProjectPhase
+  decision: CheckpointDecision
+  feedback?: string | null
+}): Promise<Checkpoint> {
+  const { projectId, phase, decision, feedback = null } = input
+  const { data, error } = await db()
+    .from('design_outreach_checkpoints')
+    .insert({ project_id: projectId, phase, decision, feedback })
+    .select(CHECKPOINT_COLUMNS)
+    .maybeSingle()
+  if (error) throw new Error(error.message)
+  if (!data) throw new Error('Checkpoint row not returned after insert.')
+  return data as unknown as Checkpoint
+}
+
+export type AdvanceResult = { fromPhase: ProjectPhase; toPhase: ProjectPhase | null; advanced: boolean }
+
+/**
+ * Approva la fase corrente: registra un checkpoint 'approvato' e, se esiste una fase
+ * successiva, avanza con UPDATE CONDIZIONALE (where phase = corrente) così un doppio
+ * click non salta due fasi. Sull'ultima fase ('proposta') registra ma non avanza.
+ * Ritorna null se il progetto non esiste. Non tocca la colonna `state`.
+ */
+export async function approveAndAdvance(projectId: string, feedback: string | null = null): Promise<AdvanceResult | null> {
+  const project = await getProject(projectId)
+  if (!project) return null
+  const fromPhase = project.phase
+  await recordCheckpoint({ projectId, phase: fromPhase, decision: 'approvato', feedback })
+
+  const index = PROJECT_PHASES.indexOf(fromPhase)
+  const toPhase = index >= 0 && index < PROJECT_PHASES.length - 1 ? PROJECT_PHASES[index + 1] : null
+  if (!toPhase) return { fromPhase, toPhase: null, advanced: false }
+
+  // Guardia: avanza solo se il progetto è ancora sulla fase corrente (anti doppio avanzamento/race).
+  const { data, error } = await db()
+    .from('design_outreach_projects')
+    .update({ phase: toPhase, updated_at: new Date().toISOString() })
+    .eq('id', projectId)
+    .eq('phase', fromPhase)
+    .select('id')
+  if (error) throw new Error(error.message)
+  const advanced = Array.isArray(data) && data.length > 0
+  return { fromPhase, toPhase, advanced }
+}
+
+/** Richiede modifiche sulla fase corrente: registra il checkpoint col feedback, senza cambiare fase. */
+export async function requestChanges(projectId: string, feedback: string): Promise<ProjectPhase | null> {
+  const project = await getProject(projectId)
+  if (!project) return null
+  await recordCheckpoint({ projectId, phase: project.phase, decision: 'modifiche_richieste', feedback })
+  return project.phase
+}

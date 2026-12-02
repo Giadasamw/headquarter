@@ -2,8 +2,9 @@ import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { Bricolage_Grotesque } from 'next/font/google'
-import { getProject, listArtifacts, PROJECT_PHASES, PHASE_LABELS, STATE_LABELS, type Artifact } from '@/lib/design-outreach'
+import { getProject, listArtifacts, listCheckpoints, PROJECT_PHASES, PHASE_LABELS, STATE_LABELS, DECISION_LABELS, type Artifact } from '@/lib/design-outreach'
 import { AddArtifact } from './add-artifact'
+import { ReviewPanel } from './review-panel'
 import styles from '../studio.module.css'
 
 const font = Bricolage_Grotesque({ subsets: ['latin'], weight: ['400', '500'] })
@@ -40,6 +41,7 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
   const project = await getProject(id)
   if (!project) notFound()
   const artifacts = await listArtifacts(id)
+  const checkpoints = await listCheckpoints(id)
   return <main className={`${styles.page} ${font.className}`}><div className={styles.container}>
     <Link className={styles.back} href="/motore/studio">← Torna allo Studio</Link>
     <header className={styles.projectHeader}>
@@ -52,6 +54,7 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
     <ul className={styles.phases}>{PROJECT_PHASES.map((phase, i) => {
       const current = phase === project.phase
       const groups = groupsForPhase(phase, artifacts)
+      const phaseCheckpoints = checkpoints.filter(checkpoint => checkpoint.phase === phase)
       return <li key={phase} className={`${styles.phase} ${current ? styles.phaseActive : ''}`} aria-current={current ? 'step' : undefined}>
         <span className={styles.phaseStep}>Fase {i + 1}</span>
         <h2 className={styles.phaseLabel}>{PHASE_LABELS[phase]}</h2>
@@ -78,6 +81,15 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
               })}
           <AddArtifact projectId={id} phase={phase} />
         </div>
+        {current && <ReviewPanel projectId={id} isLast={i === PROJECT_PHASES.length - 1} />}
+        {phaseCheckpoints.length > 0 && <details className={styles.checkpoints}>
+          <summary>Revisioni ({phaseCheckpoints.length})</summary>
+          <ul>{phaseCheckpoints.map(checkpoint => <li key={checkpoint.id}>
+            <span className={`${styles.decision} ${checkpoint.decision === 'approvato' ? styles.decisionApproved : styles.decisionChanges}`}>{DECISION_LABELS[checkpoint.decision]}</span>
+            <span className={styles.artifactMeta}>{fmtDate(checkpoint.created_at)}</span>
+            {checkpoint.feedback && <p className={styles.checkpointFeedback}>{checkpoint.feedback}</p>}
+          </li>)}</ul>
+        </details>}
       </li>
     })}</ul>
     <p className={styles.projectLinks}><Link className={styles.link} href={`/motore/lavagna/scheda?id=${project.contact_id}`}>Vai alla scheda contatto →</Link></p>

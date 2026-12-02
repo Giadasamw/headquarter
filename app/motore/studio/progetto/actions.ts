@@ -2,7 +2,10 @@
 
 import { cookies } from 'next/headers'
 import { revalidatePath } from 'next/cache'
-import { addArtifactVersion, getProject, PROJECT_PHASES, type ProjectPhase } from '@/lib/design-outreach'
+import {
+  addArtifactVersion, getProject, PROJECT_PHASES, type ProjectPhase,
+  approveAndAdvance, requestChanges as submitRequestChanges,
+} from '@/lib/design-outreach'
 import { isSessionAuthorized, SESSION_COOKIE } from '@/lib/hq-auth'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -58,4 +61,42 @@ export async function addArtifact(projectId: string, _previous: ArtifactState, f
   revalidatePath('/motore/studio/progetto')
   revalidatePath('/ufficio/motore')
   return { ok: true }
+}
+
+type ReviewState = { error?: string; ok?: boolean; message?: string }
+
+// Approva la fase corrente e avanza alla successiva (sull'ultima fase registra senza avanzare).
+// Il feedback è facoltativo. L'avanzamento è guardato lato DB (update where phase = corrente).
+export async function approveAndContinue(projectId: string, _previous: ReviewState, form: FormData): Promise<ReviewState> {
+  if (!await isSessionAuthorized((await cookies()).get(SESSION_COOKIE)?.value)) return { error: 'Accedi al quartier generale per salvare.' }
+  if (!UUID.test(projectId)) return { error: 'Progetto non valido.' }
+  const raw = String(form.get('feedback') ?? '').trim()
+  const feedback = raw ? raw.slice(0, 5000) : null
+  try {
+    const result = await approveAndAdvance(projectId, feedback)
+    if (!result) return { error: 'Progetto non trovato.' }
+    revalidatePath('/motore/studio/progetto')
+    revalidatePath('/ufficio/motore')
+    return { ok: true, message: result.toPhase ? 'Fase approvata: progetto avanzato alla fase successiva.' : "Approvazione registrata. Questa è l'ultima fase, nessun avanzamento." }
+  } catch {
+    return { error: "Non è stato possibile registrare l'approvazione. Riprova tra poco." }
+  }
+}
+
+// Richiede modifiche sulla fase corrente: il commento è obbligatorio, la fase non cambia.
+export async function requestChanges(projectId: string, _previous: ReviewState, form: FormData): Promise<ReviewState> {
+  if (!await isSessionAuthorized((await cookies()).get(SESSION_COOKIE)?.value)) return { error: 'Accedi al quartier generale per salvare.' }
+  if (!UUID.test(projectId)) return { error: 'Progetto non valido.' }
+  const raw = String(form.get('feedback') ?? '').trim()
+  if (!raw) return { error: 'Scrivi un commento per le modifiche richieste.' }
+  const feedback = raw.slice(0, 5000)
+  try {
+    const phase = await submitRequestChanges(projectId, feedback)
+    if (!phase) return { error: 'Progetto non trovato.' }
+    revalidatePath('/motore/studio/progetto')
+    revalidatePath('/ufficio/motore')
+    return { ok: true, message: 'Modifiche richieste registrate.' }
+  } catch {
+    return { error: 'Non è stato possibile salvare. Riprova tra poco.' }
+  }
 }
