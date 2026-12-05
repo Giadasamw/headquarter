@@ -153,6 +153,53 @@
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * Design system HQ — token condivisi (--hq-*)
+ * Fonte unica del look caldo e chiaro usato dai pannelli (lavagna/scheda,
+ * scrivania, grezzi, template, prototipi, studio). Finora ogni *.module.css
+ * ridichiarava a mano gli stessi colori: questi token li codificano in un solo
+ * posto, da riusare sulle nuove interfacce. Regole d'uso in docs/ui-guidelines.md.
+ *
+ * Solo additivo: non tocca i token shadcn qui sopra. HQ è un tema chiaro unico,
+ * quindi nessuna variante dark per gli --hq-. I valori colore coincidono con
+ * quelli reali dei pannelli (verificati su app/motore/lavagna/scheda e
+ * app/motore/studio).
+ * ------------------------------------------------------------------------- */
+:root {
+  /* Colori */
+  --hq-canvas: #f7f5f2;   /* sfondo pagina e card: tela calda */
+  --hq-surface: #ffffff;  /* superficie bianca per livelli sopra la tela */
+  --hq-ink: #242321;      /* testo principale e riempimenti scuri */
+  --hq-muted: #56524d;    /* testo secondario, etichette, meta */
+  --hq-line: #d8d4ce;     /* bordi e divisori */
+  --hq-coral: #ff9473;    /* accento: solo piccole superfici, mai grandi aree */
+  --hq-success: #32815a;  /* esito positivo (approvato, in uscita) */
+  --hq-focus: #315fd5;    /* anello di focus visibile */
+
+  /* Raggi */
+  --hq-radius-card: 20px;
+  --hq-radius-field: 12px;
+  --hq-radius-pill: 9999px;
+
+  /* Spazi (base 4px) */
+  --hq-space-1: 4px;
+  --hq-space-2: 8px;
+  --hq-space-3: 12px;
+  --hq-space-4: 16px;
+  --hq-space-5: 24px;
+  --hq-space-6: 32px;
+  --hq-space-7: 48px;
+
+  /* Font */
+  --hq-font-serif: Georgia, Cambria, serif;
+  /* Bricolage Grotesque è caricato via next/font/google in app/layout.tsx ma
+   * NON espone una variabile CSS (nessuna opzione `variable:`; è applicato solo
+   * con `bricolage.className` alla chat di Sophie). Non reimportiamo nulla:
+   * nominiamo la famiglia con un fallback di sistema solido. Nessun pannello usa
+   * ancora questo token, quindi l'aspetto non cambia. Vedi nota in ui-guidelines. */
+  --hq-font-sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
