@@ -1,64 +1,52 @@
-.page{--canvas:#f7f5f2;--ink:#242321;--muted:#56524d;--line:#d8d4ce;--coral:#ff9473;background:var(--canvas);color:var(--ink);min-height:100vh;padding:48px 24px 64px;font-size:16px;line-height:1.5}
-.container{max-width:1000px;margin:auto;width:100%}
-.back{display:inline-block;color:var(--muted);text-decoration:none;margin-bottom:32px}
-.back:hover{text-decoration:underline}
-.eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
-.title{font:400 40px/1.2 Georgia,Cambria,serif;letter-spacing:-.02em;margin:0 0 32px}
-.empty{padding:40px;border:1px dashed var(--line);border-radius:24px;color:var(--muted);text-align:center}
-.list{display:flex;flex-direction:column;gap:16px;list-style:none;margin:0;padding:0}
-.row{padding:24px 28px;border:1px solid var(--line);border-radius:20px;background:var(--canvas);box-shadow:0 2px 4px #24232108;display:flex;flex-direction:column;gap:12px}
-.company{font:400 22px/1.3 Georgia,Cambria,serif;letter-spacing:-.01em;margin:0}
-.badges{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.badge{border:1px solid var(--line);border-radius:9999px;padding:4px 12px;font-size:13px;color:var(--muted)}
-.phaseBadge{background:color-mix(in srgb,var(--canvas) 84%,var(--coral));border-color:var(--coral);color:var(--ink)}
-.meta{color:var(--muted);font-size:13px;margin:0}
-.rowLinks{display:flex;flex-wrap:wrap;gap:16px;margin-top:4px}
-.link{color:var(--ink);text-underline-offset:4px}
-.projectHeader{margin-bottom:32px}
-.projectHeader h1{font:400 36px/1.2 Georgia,Cambria,serif;letter-spacing:-.02em;margin:0 0 12px}
-.projectLinks{display:flex;flex-wrap:wrap;gap:16px}
-.stateControls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
-.phases{display:flex;flex-direction:column;gap:16px;list-style:none;margin:0;padding:0}
-.phase{padding:24px;border:1px solid var(--line);border-radius:20px;background:var(--canvas);min-height:140px;display:flex;flex-direction:column;gap:8px}
-.phaseActive{border-color:var(--coral);background:color-mix(in srgb,var(--canvas) 90%,var(--coral))}
-.phaseStep{font-size:13px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
-.phaseLabel{font:400 20px/1.3 Georgia,Cambria,serif;letter-spacing:-.01em;margin:0}
-.phaseCurrent{font-size:12px;color:var(--ink);font-weight:500}
-.phaseNote{margin-top:auto;color:var(--muted);font-size:13px;font-style:italic}
-.phaseGroups{display:flex;flex-direction:column;gap:16px;margin-top:8px}
-.artifactGroup{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--canvas)}
-.artifactHead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:8px}
-.artifactKind{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-.artifactVer{font-size:12px;color:var(--ink);font-weight:500;white-space:nowrap}
-.artifactTitle{font:400 18px/1.3 Georgia,Cambria,serif;margin:0 0 6px}
-.artifactBody{margin:0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
-.artifactMeta{display:block;color:var(--muted);font-size:12px;margin-top:8px}
-.artifactHistory{margin-top:12px}
-.artifactHistory summary{cursor:pointer;color:var(--muted);font-size:13px}
-.artifactHistory ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-.artifactHistory li{border-top:1px solid var(--line);padding-top:12px}
-.addForm{display:flex;flex-direction:column;gap:10px;margin-top:4px;border-top:1px dashed var(--line);padding-top:16px}
-.addRow{display:flex;flex-wrap:wrap;gap:10px}
-.addForm label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);flex:1;min-width:160px}
-.addForm input,.addForm textarea,.addForm select{font:inherit;font-size:14px;color:var(--ink);background:var(--canvas);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.addForm textarea{resize:vertical}
-.addActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.addButton{cursor:pointer;border:1px solid var(--ink);background:var(--ink);color:var(--canvas);padding:8px 18px;border-radius:9999px;font:inherit;font-size:14px}
-.addButton:disabled{opacity:.5;cursor:wait}
-.addError{color:#b23b2e;font-size:13px}
-.addOk{color:#32815a;font-size:13px}
-.review{margin-top:4px;border-top:1px solid var(--line);padding-top:16px;display:flex;flex-direction:column;gap:16px}
-.reviewTitle{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
-.reviewNote{color:var(--muted);font-size:13px;font-style:italic;margin:0}
-.changesButton{cursor:pointer;border:1px solid var(--ink);background:transparent;color:var(--ink);padding:8px 18px;border-radius:9999px;font:inherit;font-size:14px}
-.changesButton:disabled{opacity:.5;cursor:wait}
-.checkpoints{margin-top:12px}
-.checkpoints summary{cursor:pointer;color:var(--muted);font-size:13px}
-.checkpoints ul{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:12px}
-.checkpoints li{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
-.decision{display:inline-block;font-size:12px;font-weight:500;border-radius:9999px;padding:2px 10px;border:1px solid var(--line)}
-.decisionApproved{background:color-mix(in srgb,var(--canvas) 86%,#32815a);border-color:#32815a}
-.decisionChanges{background:color-mix(in srgb,var(--canvas) 86%,var(--coral));border-color:var(--coral)}
-.checkpointFeedback{margin:2px 0 0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.6}
-.page :is(a,button,select,input,textarea,summary):focus-visible{outline:2px solid #315fd5;outline-offset:2px}
-@media(max-width:700px){.page{padding:32px 16px}.title{font-size:32px}}
+/* Stili della panoramica dello Studio (app/motore/studio/page.tsx).
+ * Dopo il passo 2 del ridisegno questo modulo è usato SOLO da questa pagina
+ * (la pagina Progetto ha il suo progetto.module.css). Usa i token --hq-*
+ * (app/globals.css) e le regole di docs/ui-guidelines.md, coerente con
+ * progetto.module.css: corpo con font di sistema, serif solo per i titoli. */
+
+.page {
+  background: var(--hq-canvas);
+  color: var(--hq-ink);
+  min-height: 100vh;
+  padding: var(--hq-space-7) var(--hq-space-5) 64px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.container { max-width: 900px; margin: auto; width: 100%; }
+
+.back { display: inline-block; color: var(--hq-muted); text-decoration: none; margin-bottom: var(--hq-space-6); }
+.back:hover { text-decoration: underline; }
+
+.eyebrow { font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--hq-muted); margin: 0 0 var(--hq-space-2); }
+.title { font: 400 40px/1.2 var(--hq-font-serif); letter-spacing: -.02em; margin: 0 0 var(--hq-space-6); }
+
+/* Stato vuoto e blocco di errore */
+.empty { padding: var(--hq-space-7); border: 1px dashed var(--hq-line); border-radius: var(--hq-radius-card); color: var(--hq-muted); text-align: center; }
+.notice { padding: var(--hq-space-5); border: 1px solid var(--hq-line); border-radius: var(--hq-radius-card); color: var(--hq-muted); margin: 0; }
+
+/* Elenco dei progetti come card */
+.list { display: flex; flex-direction: column; gap: var(--hq-space-4); list-style: none; margin: 0; padding: 0; }
+.card {
+  padding: var(--hq-space-5);
+  border: 1px solid var(--hq-line);
+  border-radius: var(--hq-radius-card);
+  background: var(--hq-canvas);
+  box-shadow: 0 2px 4px #24232108;
+  display: flex;
+  flex-direction: column;
+  gap: var(--hq-space-3);
+}
+.company { font: 400 22px/1.3 var(--hq-font-serif); letter-spacing: -.01em; margin: 0; }
+.badges { display: flex; flex-wrap: wrap; gap: var(--hq-space-2); align-items: center; }
+.badge { border: 1px solid var(--hq-line); border-radius: var(--hq-radius-pill); padding: 4px 12px; font-size: 13px; color: var(--hq-muted); }
+.phaseBadge { background: color-mix(in srgb, var(--hq-canvas) 84%, var(--hq-coral)); border-color: var(--hq-coral); color: var(--hq-ink); }
+.meta { color: var(--hq-muted); font-size: 13px; margin: 0; }
+.cardLinks { display: flex; flex-wrap: wrap; gap: var(--hq-space-4); margin-top: var(--hq-space-1); }
+.link { color: var(--hq-ink); text-underline-offset: 4px; }
+
+.page :is(a, button):focus-visible { outline: 2px solid var(--hq-focus); outline-offset: 2px; }
+
+@media (max-width: 700px) {
+  .page { padding: var(--hq-space-6) var(--hq-space-4); }
+  .title { font-size: 32px; }
+}
