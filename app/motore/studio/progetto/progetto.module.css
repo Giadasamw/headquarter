@@ -172,6 +172,18 @@
 .decision { display: inline-block; font-size: 12px; font-weight: 500; border-radius: var(--hq-radius-pill); padding: 2px 10px; border: 1px solid var(--hq-line); }
 .decisionApproved { background: color-mix(in srgb, var(--hq-canvas) 86%, var(--hq-success)); border-color: var(--hq-success); }
 .decisionChanges { background: color-mix(in srgb, var(--hq-canvas) 86%, var(--hq-coral)); border-color: var(--hq-coral); }
+
+/* Avviso "Approvazione non più valida": pill d'avviso, accento corallo, token esistenti */
+.staleBadge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 500;
+  border-radius: var(--hq-radius-pill);
+  padding: 2px 10px;
+  background: color-mix(in srgb, var(--hq-canvas) 78%, var(--hq-coral));
+  border: 1px solid var(--hq-coral);
+  color: var(--hq-ink);
+}
 .checkpointFeedback { margin: 2px 0 0; color: var(--hq-ink); white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 
 .projectLinks { display: flex; flex-wrap: wrap; gap: var(--hq-space-4); margin-top: var(--hq-space-6); }
