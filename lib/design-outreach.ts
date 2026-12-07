@@ -239,6 +239,84 @@ export async function addArtifactVersion(input: NewArtifact): Promise<Artifact> 
 }
 
 // ----------------------------------------------------------------------------
+// Artefatti di esempio ("SIMULATO"): permettono a Giada di provare l'intero
+// ciclo dello Studio senza scrivere ogni contenuto a mano. Il marcatore vive
+// SOLO dentro i campi esistenti: il title inizia con MOCK_TITLE_PREFIX. Nessuna
+// colonna nuova, nessuna modifica allo schema.
+// ----------------------------------------------------------------------------
+
+// Il marcatore sta all'inizio del title. Confronto robusto in isMockArtifact.
+export const MOCK_TITLE_PREFIX = 'SIMULATO · '
+
+type MockArtifactSpec = { kind: string; title: string; body?: string; url?: string }
+
+// Un esempio realistico in italiano per ciascuna fase (caso PlantSea), breve e plausibile.
+// Niente dati personali reali, niente link a siti di prospect reali (example.com è riservato).
+export const MOCK_ARTIFACT: Record<ProjectPhase, MockArtifactSpec> = {
+  ricerca: {
+    kind: 'diagnosi',
+    title: `${MOCK_TITLE_PREFIX}Diagnosi iniziale PlantSea`,
+    body: [
+      'Il sito comunica bene la sostenibilità ma disperde il messaggio su troppe pagine.',
+      'La home non dice in una frase cosa vendono e perché.',
+      'Le foto di prodotto sono incoerenti (luci e sfondi diversi).',
+      "Il percorso d'acquisto richiede quattro click prima del carrello.",
+      'Priorità: chiarire la proposta di valore above the fold e uniformare la galleria prodotti.',
+    ].join('\n'),
+  },
+  strategia: {
+    kind: 'strategia',
+    title: `${MOCK_TITLE_PREFIX}Strategia di posizionamento PlantSea`,
+    body: [
+      'Posizionamento: alghe marine coltivate in modo rigenerativo, per la cucina di tutti i giorni.',
+      "Tono: concreto e caldo, senza green-washing.",
+      'Tre pilastri della nuova home: 1) una promessa chiara in una frase, 2) la prova (filiera e certificazioni), 3) un unico invito all\'azione ("Scopri la box").',
+      "KPI: aumentare le aggiunte al carrello che partono dalla home.",
+    ].join('\n'),
+  },
+  prototipo: {
+    kind: 'prototipo',
+    title: `${MOCK_TITLE_PREFIX}Prototipo home — prima bozza`,
+    url: 'https://example.com/prototipo/plantsea-home',
+  },
+  proposta: {
+    kind: 'bozza email',
+    title: `${MOCK_TITLE_PREFIX}Bozza email di proposta`,
+    body: [
+      'Oggetto: Una home che racconta PlantSea in cinque secondi',
+      '',
+      "Ciao, ho dato un'occhiata al vostro sito e al modo in cui presentate le alghe coltivate: c'è un potenziale enorme che oggi si perde nella home.",
+      "Ho preparato una direzione visiva che rende chiara la promessa e accorcia il percorso d'acquisto.",
+      'Vi va una call di venti minuti la prossima settimana per mostrarvela?',
+      '',
+      'A presto',
+    ].join('\n'),
+  },
+}
+
+/** True se l'artefatto è un esempio "SIMULATO" (robusto al separatore del prefisso). */
+export function isMockArtifact(artifact: Artifact): boolean {
+  return (artifact.title ?? '').startsWith('SIMULATO')
+}
+
+/**
+ * Inserisce l'artefatto di esempio della fase come NUOVA VERSIONE, riusando
+ * addArtifactVersion (quindi versioning e retry anti-collisione sono condivisi).
+ * Un secondo inserimento sulla stessa fase crea la versione successiva.
+ */
+export async function addMockArtifact(projectId: string, phase: ProjectPhase): Promise<Artifact> {
+  const spec = MOCK_ARTIFACT[phase]
+  return addArtifactVersion({
+    projectId,
+    phase,
+    kind: spec.kind,
+    title: spec.title,
+    body: spec.body ?? null,
+    url: spec.url ?? null,
+  })
+}
+
+// ----------------------------------------------------------------------------
 // Revisioni di fase (design_outreach_checkpoints): "Approva e continua" o
 // "Richiedi modifiche", con commento. Righe immutabili: sono lo storico.
 // ----------------------------------------------------------------------------

@@ -6,6 +6,7 @@ import {
   addArtifactVersion, getProject, PROJECT_PHASES, type ProjectPhase,
   approveAndAdvance, requestChanges as submitRequestChanges,
   pauseProject, resumeProject, archiveProject, reopenProject,
+  addMockArtifact as insertMockArtifact,
 } from '@/lib/design-outreach'
 import { isSessionAuthorized, SESSION_COOKIE } from '@/lib/hq-auth'
 
@@ -58,6 +59,28 @@ export async function addArtifact(projectId: string, _previous: ArtifactState, f
     await addArtifactVersion({ projectId, phase: phase as ProjectPhase, kind, title, body, url })
   } catch {
     return { error: "Non è stato possibile salvare l'artefatto. Riprova tra poco." }
+  }
+  revalidatePath('/motore/studio/progetto')
+  revalidatePath('/ufficio/motore')
+  return { ok: true }
+}
+
+// Inserisce l'artefatto di esempio ("SIMULATO") della fase indicata, come nuova versione.
+// Il contenuto viene dalla mappa MOCK_ARTIFACT nella lib: qui validiamo solo auth, id e fase.
+// Stesso pattern di addArtifact (nessun contratto di action esistente cambia).
+export async function addMockArtifact(projectId: string, _previous: ArtifactState, form: FormData): Promise<ArtifactState> {
+  if (!await isSessionAuthorized((await cookies()).get(SESSION_COOKIE)?.value)) return { error: 'Accedi al quartier generale per salvare.' }
+  if (!UUID.test(projectId)) return { error: 'Progetto non valido.' }
+
+  const phase = String(form.get('phase') ?? '')
+  if (!(PROJECT_PHASES as readonly string[]).includes(phase)) return { error: 'Fase non valida.' }
+
+  try {
+    const project = await getProject(projectId)
+    if (!project) return { error: 'Progetto non trovato.' }
+    await insertMockArtifact(projectId, phase as ProjectPhase)
+  } catch {
+    return { error: "Non è stato possibile inserire l'esempio. Riprova tra poco." }
   }
   revalidatePath('/motore/studio/progetto')
   revalidatePath('/ufficio/motore')
