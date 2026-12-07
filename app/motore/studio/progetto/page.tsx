@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getProject, listArtifacts, listCheckpoints, PROJECT_PHASES, PHASE_LABELS, STATE_LABELS, DECISION_LABELS, type Artifact, type Checkpoint } from '@/lib/design-outreach'
+import { getProject, listArtifacts, listCheckpoints, isMockArtifact, PROJECT_PHASES, PHASE_LABELS, STATE_LABELS, DECISION_LABELS, type Artifact, type Checkpoint } from '@/lib/design-outreach'
 import { AddArtifact } from './add-artifact'
 import { ReviewPanel } from './review-panel'
 import { StateControls } from './state-controls'
@@ -39,14 +39,20 @@ function ArtifactGroups({ groups }: { groups: [string, Artifact[]][] }) {
   return <>{groups.map(([kind, versions]) => {
     const [currentVersion, ...history] = versions
     return <div key={kind} className={styles.artifactGroup}>
-      <div className={styles.artifactHead}><span className={styles.artifactKind}>{kind}</span><span className={styles.artifactVer}>versione {currentVersion.version}</span></div>
+      <div className={styles.artifactHead}>
+        <span className={styles.artifactKindWrap}>
+          <span className={styles.artifactKind}>{kind}</span>
+          {isMockArtifact(currentVersion) && <span className={styles.mockBadge}>SIMULATO</span>}
+        </span>
+        <span className={styles.artifactVer}>versione {currentVersion.version}</span>
+      </div>
       {currentVersion.title && <p className={styles.artifactTitle}>{currentVersion.title}</p>}
       <ArtifactBody artifact={currentVersion} />
       <span className={styles.artifactMeta}>Aggiornato il {fmtDate(currentVersion.created_at)}</span>
       {history.length > 0 && <details className={styles.artifactHistory}>
         <summary>Storico ({history.length})</summary>
         <ul>{history.map(version => <li key={version.id}>
-          <span className={styles.artifactMeta}>Versione {version.version} — {fmtDate(version.created_at)}</span>
+          <span className={styles.artifactMeta}>Versione {version.version} — {fmtDate(version.created_at)}{isMockArtifact(version) && <> <span className={styles.mockBadge}>SIMULATO</span></>}</span>
           {version.title && <p className={styles.artifactTitle}>{version.title}</p>}
           <ArtifactBody artifact={version} />
         </li>)}</ul>

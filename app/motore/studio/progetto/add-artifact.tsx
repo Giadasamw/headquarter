@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState, useState } from 'react'
-import { addArtifact } from './actions'
+import { addArtifact, addMockArtifact } from './actions'
 import styles from './progetto.module.css'
 
 // Form per aggiungere un artefatto (testo o link) a una fase. Vive dentro un
@@ -13,6 +13,7 @@ import styles from './progetto.module.css'
 export function AddArtifact({ projectId, phase }: { projectId: string; phase: string }) {
   const [type, setType] = useState<'testo' | 'link'>('testo')
   const [state, action, pending] = useActionState(addArtifact.bind(null, projectId), {} as { error?: string; ok?: boolean })
+  const [mockState, mockAction, mockPending] = useActionState(addMockArtifact.bind(null, projectId), {} as { error?: string; ok?: boolean })
   return <details className={styles.disclosure}>
     <summary className={styles.disclosureSummary}>+ Aggiungi artefatto</summary>
     <form action={action} className={styles.form}>
@@ -38,6 +39,15 @@ export function AddArtifact({ projectId, phase }: { projectId: string; phase: st
         <button className={styles.btnPrimary} disabled={pending}>{pending ? 'Salvataggio…' : 'Aggiungi artefatto'}</button>
         {state.error && <span className={styles.error} role="alert">{state.error}</span>}
         {state.ok && <span className={styles.ok} role="status">Artefatto aggiunto.</span>}
+      </div>
+    </form>
+    <form action={mockAction} className={styles.mockForm}>
+      <input type="hidden" name="phase" value={phase} />
+      <p className={styles.mockHint}>Oppure inserisci un artefatto di esempio, già etichettato SIMULATO, per provare il ciclo.</p>
+      <div className={styles.actions}>
+        <button className={styles.btnSecondary} disabled={mockPending}>{mockPending ? 'Inserimento…' : 'Inserisci esempio (SIMULATO)'}</button>
+        {mockState.error && <span className={styles.error} role="alert">{mockState.error}</span>}
+        {mockState.ok && <span className={styles.ok} role="status">Esempio inserito.</span>}
       </div>
     </form>
   </details>
