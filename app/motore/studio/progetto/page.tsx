@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getProject, listArtifacts, listCheckpoints, isMockArtifact, PROJECT_PHASES, PHASE_LABELS, STATE_LABELS, DECISION_LABELS, type Artifact, type Checkpoint } from '@/lib/design-outreach'
+import { getProject, listArtifacts, listCheckpoints, isMockArtifact, isApprovalStale, latestApproval, PROJECT_PHASES, PHASE_LABELS, STATE_LABELS, DECISION_LABELS, type Artifact, type Checkpoint } from '@/lib/design-outreach'
 import { AddArtifact } from './add-artifact'
 import { ReviewPanel } from './review-panel'
 import { StateControls } from './state-controls'
@@ -105,6 +105,10 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
       const groups = groupsForPhase(phase, artifacts)
       const phaseCheckpoints = checkpoints.filter(checkpoint => checkpoint.phase === phase)
       const phaseArtifactCount = artifacts.filter(artifact => artifact.phase === phase).length
+      // L'ultima approvazione della fase è "non più valida" se dopo di essa è arrivata
+      // una versione nuova in questa fase o in una a monte. Solo calcolo, niente scritture.
+      const lastApproval = latestApproval(phaseCheckpoints)
+      const approvalStale = lastApproval ? isApprovalStale(lastApproval, artifacts) : false
       const step = <span className={styles.phaseStep}>Fase {i + 1}</span>
       const label = <h2 className={styles.phaseLabel}>{PHASE_LABELS[phase]}</h2>
 
@@ -120,6 +124,7 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
             <summary>
               {step}{label}
               <span className={`${styles.decision} ${styles.decisionApproved}`}>Approvata</span>
+              {approvalStale && <span className={styles.staleBadge}>Approvazione non più valida</span>}
               <span className={styles.pastMeta}>{phaseArtifactCount} {phaseArtifactCount === 1 ? 'artefatto' : 'artefatti'}</span>
             </summary>
             <div className={styles.pastBody}>
@@ -134,6 +139,7 @@ export default async function ProgettoPage({ searchParams }: { searchParams: Pro
       return <li key={phase} className={`${styles.phase} ${styles.phaseCurrent}`} aria-current="step">
         {step}{label}
         <span className={styles.currentMark}>Fase attuale</span>
+        {approvalStale && <span className={styles.staleBadge}>Approvazione non più valida</span>}
 
         <section className={styles.section}>
           <h3 className={styles.sectionTitle}>Artefatti</h3>

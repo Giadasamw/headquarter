@@ -324,6 +324,10 @@ export async function addMockArtifact(projectId: string, phase: ProjectPhase): P
 export const CHECKPOINT_DECISIONS = ['approvato', 'modifiche_richieste'] as const
 export type CheckpointDecision = (typeof CHECKPOINT_DECISIONS)[number]
 
+// Una versione "fotografata" al momento dell'approvazione: il gruppo (phase, kind)
+// e la versione massima che aveva allora. Serve a capire se l'approvazione è scaduta.
+export type ApprovedVersion = { phase: ProjectPhase; kind: string; version: number }
+
 export type Checkpoint = {
   id: string
   project_id: string
@@ -331,6 +335,9 @@ export type Checkpoint = {
   decision: CheckpointDecision
   feedback: string | null
   created_at: string | null
+  // Snapshot delle versioni correnti (fase + fasi a monte) al momento di 'approvato'.
+  // NULL per 'modifiche_richieste' e per i checkpoint anteriori a questa feature.
+  approved_versions: ApprovedVersion[] | null
 }
 
 export const DECISION_LABELS: Record<CheckpointDecision, string> = {
@@ -338,7 +345,57 @@ export const DECISION_LABELS: Record<CheckpointDecision, string> = {
   modifiche_richieste: 'Modifiche richieste',
 }
 
-const CHECKPOINT_COLUMNS = 'id, project_id, phase, decision, feedback, created_at'
+const CHECKPOINT_COLUMNS = 'id, project_id, phase, decision, feedback, created_at, approved_versions'
+
+/**
+ * Snapshot "a monte e inclusa" di una fase: per ogni gruppo (phase, kind) con indice di
+ * fase <= indice della fase approvata, la versione massima corrente. Funzione PURA: riceve
+ * già tutte le righe-artefatto del progetto, nessuna lettura DB. (Ordine: PROJECT_PHASES.)
+ */
+export function approvedVersionsSnapshot(artifacts: Artifact[], approvedPhase: ProjectPhase): ApprovedVersion[] {
+  const approvedIndex = PROJECT_PHASES.indexOf(approvedPhase)
+  const maxByGroup = new Map<string, ApprovedVersion>()
+  for (const artifact of artifacts) {
+    const phaseIndex = PROJECT_PHASES.indexOf(artifact.phase)
+    if (phaseIndex < 0 || phaseIndex > approvedIndex) continue
+    const key = `${artifact.phase}\u0000${artifact.kind}`
+    const existing = maxByGroup.get(key)
+    if (!existing || artifact.version > existing.version) {
+      maxByGroup.set(key, { phase: artifact.phase, kind: artifact.kind, version: artifact.version })
+    }
+  }
+  return [...maxByGroup.values()]
+}
+
+/**
+ * Un'approvazione è "non più valida" (stale) se, rispetto allo snapshot salvato, un gruppo
+ * (phase, kind) a monte o incluso ha ORA una versione massima più alta, OPPURE esiste ora
+ * un gruppo (phase, kind) che allo snapshot non c'era. Funzione PURA.
+ * Snapshot NULL (checkpoint anteriori alla feature) o decisione diversa da 'approvato' => mai stale.
+ * Gli artefatti aggiunti a una fase a VALLE non contano (restano fuori dallo snapshot inclusivo).
+ */
+export function isApprovalStale(checkpoint: Checkpoint, artifacts: Artifact[]): boolean {
+  if (checkpoint.decision !== 'approvato' || checkpoint.approved_versions == null) return false
+  const snapshotByKey = new Map(checkpoint.approved_versions.map(entry => [`${entry.phase}\u0000${entry.kind}`, entry.version]))
+  for (const group of approvedVersionsSnapshot(artifacts, checkpoint.phase)) {
+    const snapVersion = snapshotByKey.get(`${group.phase}\u0000${group.kind}`)
+    if (snapVersion === undefined) return true      // gruppo nuovo, non c'era all'approvazione
+    if (group.version > snapVersion) return true     // versione nuova dopo l'approvazione
+  }
+  return false
+}
+
+/** L'ultima (più recente) approvazione tra i checkpoint dati (di solito quelli di una fase), o null. */
+export function latestApproval(checkpoints: Checkpoint[]): Checkpoint | null {
+  let latest: Checkpoint | null = null
+  for (const checkpoint of checkpoints) {
+    if (checkpoint.decision !== 'approvato') continue
+    const current = checkpoint.created_at ? Date.parse(checkpoint.created_at) : 0
+    const best = latest?.created_at ? Date.parse(latest.created_at) : 0
+    if (!latest || current >= best) latest = checkpoint
+  }
+  return latest
+}
 
 /** Tutte le revisioni del progetto, per fase e data (più recente prima), per lo storico. */
 export async function listCheckpoints(projectId: string): Promise<Checkpoint[]> {
@@ -360,9 +417,15 @@ export async function recordCheckpoint(input: {
   feedback?: string | null
 }): Promise<Checkpoint> {
   const { projectId, phase, decision, feedback = null } = input
+  // Solo in approvazione fotografiamo le versioni correnti (fase + fasi a monte).
+  // Per 'modifiche_richieste' resta NULL. Lettura degli artefatti qui, calcolo puro a parte.
+  let approved_versions: ApprovedVersion[] | null = null
+  if (decision === 'approvato') {
+    approved_versions = approvedVersionsSnapshot(await listArtifacts(projectId), phase)
+  }
   const { data, error } = await db()
     .from('design_outreach_checkpoints')
-    .insert({ project_id: projectId, phase, decision, feedback })
+    .insert({ project_id: projectId, phase, decision, feedback, approved_versions })
     .select(CHECKPOINT_COLUMNS)
     .maybeSingle()
   if (error) throw new Error(error.message)
