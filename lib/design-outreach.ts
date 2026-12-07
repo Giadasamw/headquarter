@@ -80,6 +80,47 @@ export async function listProjects(): Promise<ProjectWithContact[]> {
   return rows.map(({ contacts, ...project }) => ({ ...project, contact_name: contacts?.name ?? null }))
 }
 
+// Un progetto della panoramica più il flag "richiede attenzione".
+export type ProjectOverviewItem = ProjectWithContact & { needsAttention: boolean }
+
+/**
+ * I progetti per la panoramica, ciascuno con needsAttention.
+ * Regola (M2.4, senza nuovi stati): lo stato è lavorabile (non paused/archived)
+ * E la fase attuale ha almeno un artefatto E non esiste un checkpoint 'approvato'
+ * per quella fase — cioè c'è lavoro nella fase corrente ancora da revisionare.
+ *
+ * Approccio query: 3 letture in tutto, niente N+1. (1) listProjects() per fase/stato;
+ * poi in parallelo (2) le coppie (project_id, phase) che hanno artefatti e (3) le coppie
+ * (project_id, phase) con un checkpoint 'approvato', entrambe ristrette ai progetti in
+ * elenco. Il confronto fase-per-progetto avviene in memoria su due Set. Solo lettura.
+ */
+export async function listProjectsForOverview(): Promise<ProjectOverviewItem[]> {
+  const projects = await listProjects()
+  if (projects.length === 0) return []
+
+  const ids = projects.map(project => project.id)
+  const client = db()
+  const [artifactRes, approvedRes] = await Promise.all([
+    client.from('design_outreach_artifacts').select('project_id, phase').in('project_id', ids),
+    client.from('design_outreach_checkpoints').select('project_id, phase').eq('decision', 'approvato').in('project_id', ids),
+  ])
+  if (artifactRes.error) throw new Error(artifactRes.error.message)
+  if (approvedRes.error) throw new Error(approvedRes.error.message)
+
+  type Pair = { project_id: string; phase: string }
+  const key = (projectId: string, phase: string) => `${projectId}\u0000${phase}`
+  const hasArtifact = new Set(((artifactRes.data ?? []) as unknown as Pair[]).map(row => key(row.project_id, row.phase)))
+  const approved = new Set(((approvedRes.data ?? []) as unknown as Pair[]).map(row => key(row.project_id, row.phase)))
+
+  return projects.map(project => {
+    const workable = project.state !== 'paused' && project.state !== 'archived'
+    const needsAttention = workable
+      && hasArtifact.has(key(project.id, project.phase))
+      && !approved.has(key(project.id, project.phase))
+    return { ...project, needsAttention }
+  })
+}
+
 /**
  * Ensures a design-outreach project exists for the contact and returns its id.
  * Returns null if the contact doesn't exist.
